@@ -64,7 +64,7 @@ function PublisherCard({result,limit,outlook,finished}:{result:PublisherRun;limi
   </article>;
 }
 
-export default function Home(){
+export default function Home({researchAvailable=true}:{researchAvailable?:boolean} = {}){
   const [urls,setUrls]=useState('');
   const [topic,setTopic]=useState('');
   const [selectedLanguages,setLanguages]=useState(['en','pl']);
@@ -103,7 +103,7 @@ export default function Home(){
   const outlook=(email:string)=>'https://outlook.office.com/mail/deeplink/compose?'+new URLSearchParams({to:email,subject,body:message});
 
   async function start(working:ResearchRun){
-    if(controller.current)return;
+    if(controller.current||!researchAvailable)return;
     setError('');
     setRunning(true);
     working.phase='running';
@@ -164,7 +164,7 @@ export default function Home(){
   const shown=publishers.filter(p=>filter==='all'||(filter==='email'?p.contacts.length:!p.contacts.length));
   return <div className="app">
     <aside className="sidebar">
-      <a className="brand" href="/"><span className="logo"><Layers3 size={22}/></span>outreach<span className="brand-light">desk</span></a>
+      <a className="brand" href="#finder"><span className="logo"><Layers3 size={22}/></span>outreach<span className="brand-light">desk</span></a>
       <div className="workspace">YOUR WORKSPACE</div>
       <a href="#finder" className="nav active"><Compass size={19}/> Publisher research</a>
       <button className="nav" onClick={()=>setPreview(true)}><FileText size={19}/> Outreach template</button>
@@ -195,9 +195,9 @@ export default function Home(){
               </div>
             </details>
             <div className="research-actions">
-              <button className="primary" onClick={search} disabled={!ready||running||run?.phase==='paused'}><Search size={17}/> {run?.phase==='complete'?'Start new search':'Search publishers and contacts'}</button>
+              <button className="primary" onClick={search} disabled={!ready||!researchAvailable||running||run?.phase==='paused'}><Search size={17}/> {run?.phase==='complete'?'Start new search':'Search publishers and contacts'}</button>
               {running&&<button className="secondary" onClick={()=>controller.current?.abort()}><Pause size={16}/> Pause</button>}
-              {!running&&run?.phase==='paused'&&<><button className="primary" onClick={()=>void start(structuredClone(run))}><Play size={16}/> Resume</button><button className="secondary" onClick={()=>{const stopped={...run,phase:'complete' as const};setRun(stopped);pendingSave.current=pendingSave.current.then(async()=>{await checkpoint(stopped);}).catch(()=>setStorageError(true));}}>End search</button></>}
+              {!running&&run?.phase==='paused'&&<><button className="primary" disabled={!researchAvailable} onClick={()=>void start(structuredClone(run))}><Play size={16}/> Resume</button><button className="secondary" onClick={()=>{const stopped={...run,phase:'complete' as const};setRun(stopped);pendingSave.current=pendingSave.current.then(async()=>{await checkpoint(stopped);}).catch(()=>setStorageError(true));}}>End search</button></>}
             </div>
             {error&&<p className="error" role="alert">{error}</p>}
             {storageError&&<p className="error" role="alert">Browser storage is unavailable. Keep this tab open to retain progress.</p>}
@@ -225,7 +225,7 @@ export default function Home(){
               <summary>Search queries and providers ({run.queries.filter(q=>q.done).length}/{run.queries.length} finished)</summary>
               {run.queries.map(q=><div key={q.provider+q.lang+q.query}>{q.query} · {q.lang.toUpperCase()} · {q.provider} · {q.pages} pages · {q.done??'Queued'}{q.error&&' · '+q.error}</div>)}
             </details>}
-            {!!(counts.retry+queryErrors)&&!running&&<button className="secondary" onClick={()=>{const next=structuredClone(run);retryFailed(next);void start(next);}}>Retry failed checks</button>}
+            {!!(counts.retry+queryErrors)&&!running&&<button className="secondary" disabled={!researchAvailable} onClick={()=>{const next=structuredClone(run);retryFailed(next);void start(next);}}>Retry failed checks</button>}
           </div>}
           {publishers.length>0&&<div className="filters result-filters" aria-label="Filter results">{[['all','All publishers'],['email','With email'],['other','Without email']].map(([key,label])=>
             <button key={key} aria-pressed={filter===key} className={filter===key?'selected':''} onClick={()=>setFilter(key)}>{label}</button>)}</div>}

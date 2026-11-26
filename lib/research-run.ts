@@ -75,9 +75,17 @@ export async function checkpoint(run?: ResearchRun) {
 
 type ApiError = Error & {retryable?:boolean; retryAfter?:number};
 
+export type ResearchTransport = (path:string, body:string, signal:AbortSignal) => Promise<Response>;
+let researchTransport: ResearchTransport = (path,body,signal) => fetch('/api/research/'+path,{
+  method:'POST',headers:{'Content-Type':'application/json'},body,signal,
+});
+
+export function setResearchTransport(transport:ResearchTransport) {
+  researchTransport = transport;
+}
+
 async function call<T>(path:string, body:unknown, signal:AbortSignal):Promise<T> {
-  const response = await fetch('/api/research/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),
-    signal:AbortSignal.any([signal,AbortSignal.timeout(26_000)])});
+  const response = await researchTransport(path,JSON.stringify(body),AbortSignal.any([signal,AbortSignal.timeout(26_000)]));
   const data=await response.json() as {error?:string;retryAfter?:number};
   if (!response.ok) throw Object.assign(new Error(data.error??'Request failed.'),{retryable:response.status===429||response.status>=500,retryAfter:data.retryAfter});
   return data as unknown as T;

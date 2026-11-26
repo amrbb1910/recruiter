@@ -2,6 +2,12 @@
 
 Outreach Desk finds publishers by topic and collects their publicly published contact details. Results include source links and can be exported to CSV. Outlook links open editable drafts.
 
+## GitHub Pages
+
+The browser interface is hosted at https://amrbb1910.github.io/recruiter/. Sign in to the existing private Outreach Desk server before clicking **Connect research server**. Keep the research window open while searching. The Pages site does not receive credentials.
+
+Build the static interface with `npx vite build --config github-pages/vite.config.mts`. GitHub Pages publishes the contents of `dist/pages` from the `gh-pages` branch. The private server provides the authenticated `/github-connect` route.
+
 ## Run locally
 
 Requires Node.js 22.13 or later and npm.
